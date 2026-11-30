@@ -28,6 +28,9 @@ class GuideDocument(HTMLParser):
         self.rows = []
         self.receipt = None
         self.publication = None
+        self.blocked = None
+        self.withdrawal = None
+        self.attempt_rows = []
         self._form = None
         self._row = None
         self._text = None
@@ -44,12 +47,18 @@ class GuideDocument(HTMLParser):
         elif tag == 'tr' and any(name.startswith('data-') for name in attrs):
             self._row = attrs
             self.rows.append(attrs)
+            if 'data-attempt' in attrs:
+                self.attempt_rows.append(attrs)
         elif tag == 'td' and self._row is not None and attrs.get('class') == 'text':
             self._text = []
         elif tag == 'section' and 'data-mark' in attrs:
             self.receipt = attrs
         elif tag == 'h1' and 'data-issue' in attrs:
             self.publication = attrs
+        elif tag == 'h1' and 'data-blocked' in attrs:
+            self.blocked = attrs
+        elif tag == 'h1' and 'data-withdrawal' in attrs:
+            self.withdrawal = attrs
 
     def handle_endtag(self, tag):
         if tag == 'form':
@@ -172,6 +181,23 @@ class GuideHTTPTest(unittest.TestCase):
 
     def publish(self, guide_id, revision_id, status=201):
         return self.expect(status, 'POST', '/issues', document={'guide': guide_id, 'revision': revision_id})
+
+    def publish_revocable(self, guide_id, revision_id, status=201):
+        return self.expect(status, 'POST', '/revocable-issues',
+                           document={'guide': guide_id, 'revision': revision_id})
+
+    def withdrawal(self, guide_id, recording_id, start, end, *, status=201):
+        form = {'guide': guide_id, 'recording_id': recording_id,
+                'start': str(start), 'end': str(end)}
+        return self.expect(status, 'POST', '/withdrawals', form=form)
+
+    def excerpt(self, issue_id, start, end, status=200):
+        from urllib.parse import urlencode
+        path = '/excerpt?' + urlencode({'issue': issue_id, 'start': start, 'end': end})
+        return self.expect(status, 'GET', path)
+
+    def withdrawal_status(self, withdrawal_id):
+        return GuideDocument(self.expect(200, 'GET', f'/withdrawals?id={withdrawal_id}'))
 
     def visitor(self, issue_id):
         body = self.expect(200, 'GET', f'/visitor?issue={issue_id}')

@@ -18,6 +18,10 @@
 
 ## 运行
 
-`python3 -B excerpt_lab.py serve --port 8765` 以 `guide.sqlite3` 启动含原样例的网页，可用 `--db` 指定其他库。`python3 -B excerpt_lab.py check` 在独立样例库检查普通稿和写入夹具。原项目回归仍由 `python3 -B check_project.py` 运行。
+`python3 -B excerpt_lab.py serve --port 8765` 以 `guide.sqlite3` 启动含原样例的网页，可用 `--db` 指定其他库。`python3 -B excerpt_lab.py check` 在独立样例库检查普通稿、写入夹具以及撤用与 409 流程。原项目回归仍由 `python3 -B check_project.py` 运行（含摘读与在途撤用的全部单元测试）。`python3 -B demo.py withdraw-demo` 在隔离临时库里发行可撤用稿、领取摘读、登记撤用并在重开连接后复查。
+
+## 已实现入口
+
+试听页的「发行可撤用稿」提交到 `POST /revocable-issues`，快照逐秒保存原录音号与源秒。访客在 `GET /excerpt` 选发布号和整数秒区间；受限摘读返回 409 且无字幕正文，状态行已发出而正文未写时直接关闭写端。馆员在 `GET /withdrawals/form` 登记 `POST /withdrawals`，凭 `GET /withdrawals?id=…` 查待完成或完成。普通入口 `GET /visitor` 对可撤用稿返回 404，普通稿照常。
 
 项目根目录的 `.pointwise-runtime.json` 登记网页启动、就绪路径、核验和演示。启动、核验和演示用参数数组，安装准备是参数数组的列表。完成摘读后，核验应能重跑实际业务断言，演示应展示实际摘读和撤用状态。核验失败须以非零状态退出。保留原回归入口。

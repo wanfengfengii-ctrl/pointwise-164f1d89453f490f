@@ -60,6 +60,10 @@ def render_audition(page):
         f'<input type="hidden" name="guide" value="{guide}">'
         f'<input type="hidden" name="revision" value="{context.revision_id}">'
         '<button type="submit">发行这份剪辑</button></form>'
+        '<form id="revocable-issue-form" action="/revocable-issues" method="post">'
+        f'<input type="hidden" name="guide" value="{guide}">'
+        f'<input type="hidden" name="revision" value="{context.revision_id}">'
+        '<button type="submit">发行可撤用稿</button></form>'
     )
 
 
